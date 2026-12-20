@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nifty Voice Alert</title>
+<style>body{font-family:sans-serif;text-align:center;background:#111;color:#fff;padding:20px}h1{color:#4caf50}#price{font-size:48px;font-weight:bold;margin:20px}#msg{font-size:22px;margin:20px}button{font-size:24px;padding:15px 30px;background:#4caf50;color:#fff;border:0;border-radius:10px}</style>
+</head><body>
+<h1>📈 Nifty 50 Voice Alert</h1>
+<div id="price">--</div><div id="msg">Button दबाइए, App बोलकर बताएगा</div>
+<button onclick="start()">▶ शुरू करो</button>
+<script>
+let last=0,base=0;
+function bolo(t){let u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';u.rate=0.9;speechSynthesis.cancel();speechSynthesis.speak(u);document.getElementById('msg').innerText=t;}
+async function lao(){
+ try{
+  let url='https://api.allorigins.win/raw?url='+encodeURIComponent('https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=1m&range=1d');
+  let r=await fetch(url);let j=await r.json();
+  let m=j.chart.result[0].meta;let p=Math.round(m.regularMarketPrice);
+  let ch=p-Math.round(m.chartPreviousClose);
+  document.getElementById('price').innerText=p.toLocaleString('en-IN');
+  document.getElementById('price').style.color=ch>=0?'#4caf50':'#f44336';
+  if(!base){base=p;bolo('Nifty abhi '+p+' par hai. '+(ch>=0?ch+' point upar hai':'minus '+Math.abs(ch)+' point neeche hai'));}
+  else if(p-base>=20){bolo('Dhyaan dijiye, Nifty tezi se chadh raha hai. Abhi '+p+' par hai');base=p;}
+  else if(base-p>=20){bolo('Dhyaan dijiye, Nifty tezi se utar raha hai. Abhi '+p+' par hai');base=p;}
+  last=p;
+ }catch(e){document.getElementById('msg').innerText='Market band hai ya net slow hai, phir try hoga';}
+}
+function start(){bolo('Nifty Voice Alert shuru ho gaya');lao();setInterval(lao,60000);}
+</script></body></html>
