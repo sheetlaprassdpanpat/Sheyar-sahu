@@ -2,14 +2,16 @@
 <html lang="hi"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nifty AI Live</title>
-<style>body{font-family:sans-serif;text-align:center;background:#111;color:#fff;padding:20px}h1{color:#4caf50}#price{font-size:52px;font-weight:bold;margin:15px}#ai{font-size:26px;margin:15px;color:#ffeb3b}#msg{font-size:20px;margin:15px}button{font-size:22px;padding:15px 25px;background:#4caf50;color:#fff;border:0;border-radius:10px;margin:5px}</style>
+<style>body{font-family:sans-serif;text-align:center;background:#111;color:#fff;padding:15px}h1{color:#4caf50}#price{font-size:52px;font-weight:bold;margin:10px}#ai{font-size:24px;margin:10px;color:#ffeb3b}#msg{font-size:19px;margin:10px}button{font-size:21px;padding:14px 22px;background:#4caf50;color:#fff;border:0;border-radius:10px;margin:5px}canvas{background:#1c1c1c;border-radius:12px;width:100%;max-width:520px}</style>
 </head><body>
 <h1>📈 Nifty 50 AI Live</h1>
-<div id="price">--</div><div id="ai">AI: Button दबाइए</div><div id="msg"></div>
+<div id="price">--</div>
+<canvas id="chart" width="520" height="260"></canvas>
+<div id="ai">AI: Button दबाइए</div><div id="msg"></div>
 <button onclick="start()">▶ शुरू करो</button>
 <button onclick="boloRate()">🔊 अभी rate बताओ</button>
 <script>
-let rate=0,change=0,base=0,hist=[],timer=null;
+let rate=0,change=0,base=0,hist=[],series=[],timer=null;
 function bolo(t){let u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';u.rate=0.9;speechSynthesis.cancel();speechSynthesis.speak(u);document.getElementById('msg').innerText=t;}
 function aiSignal(){
  if(hist.length<3)return 'AI: Data aa raha hai, ruko';
@@ -19,8 +21,25 @@ function aiSignal(){
  return 'AI: Sideways hai, ruk kar dekho';
 }
 function boloRate(){if(rate)bolo('Nifty ka rate '+rate+' hai. '+(change>=0?change+' point upar hai':'minus '+Math.abs(change)+' point neeche hai')+'. '+aiSignal());}
+function draw(){
+ let c=document.getElementById('chart'),x=c.getContext('2d');
+ x.clearRect(0,0,520,260);if(series.length<2)return;
+ let mn=Math.min(...series),mx=Math.max(...series),rg=(mx-mn)||1;
+ x.strokeStyle='#333';x.lineWidth=1;
+ for(let i=1;i<4;i++){x.beginPath();x.moveTo(0,i*65);x.lineTo(520,i*65);x.stroke();}
+ x.strokeStyle=change>=0?'#4caf50':'#f44336';x.lineWidth=3;x.beginPath();
+ series.forEach((v,i)=>{
+  let px=i/(series.length-1)*500+10;
+  let py=240-((v-mn)/rg)*220;
+  i?x.lineTo(px,py):x.moveTo(px,py);
+ });
+ x.stroke();
+ x.fillStyle='#fff';x.font='18px sans-serif';
+ x.fillText(Math.round(mx).toLocaleString('en-IN'),10,22);
+ x.fillText(Math.round(mn).toLocaleString('en-IN'),10,252);
+}
 async function lao(){
- let y='https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=1m&range=1d';
+ let y='https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=5m&range=1d';
  let urls=[
   'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(y),
   'https://corsproxy.io/?url='+encodeURIComponent(y),
@@ -29,12 +48,16 @@ async function lao(){
  for(let url of urls){
   try{
    let r=await fetch(url);let j=await r.json();
-   let m=j.chart.result[0].meta;rate=Math.round(m.regularMarketPrice);
+   let res=j.chart.result[0],m=res.meta;
+   rate=Math.round(m.regularMarketPrice);
    change=rate-Math.round(m.chartPreviousClose);
+   series=res.indicators.quote[0].close.filter(v=>v);
+   if(series[series.length-1]!=rate)series.push(rate);
    hist.push(rate);if(hist.length>20)hist.shift();
    let el=document.getElementById('price');el.innerText=rate.toLocaleString('en-IN');
    el.style.color=change>=0?'#4caf50':'#f44336';
    document.getElementById('ai').innerText=aiSignal();
+   draw();
    if(!base){base=rate;boloRate();}
    else if(rate-base>=10){bolo('Nifty chadh gaya, rate '+rate+' hai. '+aiSignal());base=rate;}
    else if(base-rate>=10){bolo('Nifty utar gaya, rate '+rate+' hai. '+aiSignal());base=rate;}
