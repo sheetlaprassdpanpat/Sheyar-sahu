@@ -9,7 +9,7 @@
 <button onclick="start()">▶ शुरू करो</button>
 <button onclick="boloRate()">🔊 अभी rate बताओ</button>
 <script>
-let rate=0,change=0,base=0,hist=[];
+let rate=0,change=0,base=0,hist=[],timer=null;
 function bolo(t){let u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';u.rate=0.9;speechSynthesis.cancel();speechSynthesis.speak(u);document.getElementById('msg').innerText=t;}
 function aiSignal(){
  if(hist.length<3)return 'AI: Data aa raha hai, ruko';
@@ -20,19 +20,28 @@ function aiSignal(){
 }
 function boloRate(){if(rate)bolo('Nifty ka rate '+rate+' hai. '+(change>=0?change+' point upar hai':'minus '+Math.abs(change)+' point neeche hai')+'. '+aiSignal());}
 async function lao(){
- try{
-  let url='https://api.allorigins.win/raw?url='+encodeURIComponent('https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=1m&range=1d&t='+Date.now());
-  let r=await fetch(url);let j=await r.json();
-  let m=j.chart.result[0].meta;rate=Math.round(m.regularMarketPrice);
-  change=rate-Math.round(m.chartPreviousClose);
-  hist.push(rate);if(hist.length>20)hist.shift();
-  let el=document.getElementById('price');el.innerText=rate.toLocaleString('en-IN');
-  el.style.color=change>=0?'#4caf50':'#f44336';
-  document.getElementById('ai').innerText=aiSignal();
-  if(!base){base=rate;boloRate();}
-  else if(rate-base>=10){bolo('Nifty chadh gaya, rate '+rate+' hai. '+aiSignal());base=rate;}
-  else if(base-rate>=10){bolo('Nifty utar gaya, rate '+rate+' hai. '+aiSignal());base=rate;}
- }catch(e){document.getElementById('msg').innerText='Net slow hai, phir try hoga';}
+ let y='https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=1m&range=1d';
+ let urls=[
+  'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(y),
+  'https://corsproxy.io/?url='+encodeURIComponent(y),
+  'https://api.allorigins.win/raw?url='+encodeURIComponent(y)
+ ];
+ for(let url of urls){
+  try{
+   let r=await fetch(url);let j=await r.json();
+   let m=j.chart.result[0].meta;rate=Math.round(m.regularMarketPrice);
+   change=rate-Math.round(m.chartPreviousClose);
+   hist.push(rate);if(hist.length>20)hist.shift();
+   let el=document.getElementById('price');el.innerText=rate.toLocaleString('en-IN');
+   el.style.color=change>=0?'#4caf50':'#f44336';
+   document.getElementById('ai').innerText=aiSignal();
+   if(!base){base=rate;boloRate();}
+   else if(rate-base>=10){bolo('Nifty chadh gaya, rate '+rate+' hai. '+aiSignal());base=rate;}
+   else if(base-rate>=10){bolo('Nifty utar gaya, rate '+rate+' hai. '+aiSignal());base=rate;}
+   return;
+  }catch(e){}
+ }
+ document.getElementById('msg').innerText='Rate nahi aaya, 15 second me phir try hoga';
 }
-function start(){bolo('Nifty AI Live shuru ho gaya');lao();setInterval(lao,15000);}
+function start(){bolo('Nifty AI Live shuru ho gaya');lao();if(!timer)timer=setInterval(lao,15000);}
 </script></body></html>
