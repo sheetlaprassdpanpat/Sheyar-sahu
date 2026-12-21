@@ -3,7 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.json">
 <title>Nifty AI Live</title>
-<style>body{font-family:sans-serif;text-align:center;background:#111;color:#fff;padding:15px}h1{color:#4caf50}h2{color:#ffeb3b}#price{font-size:52px;font-weight:bold}#signal{font-size:32px;font-weight:bold;margin:8px;color:#ffeb3b}#ai{font-size:23px;color:#ffeb3b}#msg{font-size:19px;margin:10px}button{font-size:21px;padding:14px 20px;background:#4caf50;color:#fff;border:0;border-radius:10px;margin:5px}.blue{background:#2196f3}.orange{background:#ff9800}canvas{background:#1c1c1c;border-radius:12px;width:100%;max-width:520px}img{width:100%;max-width:420px;border-radius:18px}iframe{width:100%;height:520px;border:0;border-radius:12px;background:#fff}#lesson{font-size:21px;line-height:1.6;background:#222;padding:15px;border-radius:12px;text-align:left}</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>body{font-family:sans-serif;text-align:center;background:#111;color:#fff;padding:15px}h1{color:#4caf50}h2{color:#ffeb3b}#price{font-size:52px;font-weight:bold}#signal{font-size:32px;font-weight:bold;margin:8px;color:#ffeb3b}#ai{font-size:23px;color:#ffeb3b}#msg{font-size:19px;margin:10px}button{font-size:21px;padding:14px 20px;background:#4caf50;color:#fff;border:0;border-radius:10px;margin:5px}.blue{background:#2196f3}.orange{background:#ff9800;font-size:24px}canvas{background:#1c1c1c;border-radius:12px;width:100%;max-width:520px}#pdfPage{background:#fff;width:100%}img{width:100%;max-width:420px;border-radius:18px}#lesson{font-size:21px;line-height:1.6;background:#222;padding:15px;border-radius:12px;text-align:left}#pageNo{font-size:22px;font-weight:bold}</style>
 </head><body>
 <img src="IMG-20261221-WA0499.jpg">
 <h1>📈 Nifty 50 AI Live</h1>
@@ -15,16 +16,13 @@
 <button id="startBtn">▶ शुरू करो</button>
 <button id="rateBtn">🔊 अभी rate बताओ</button>
 
-<h2>📄 Candlestick Book PDF</h2>
-<iframe src="Book.PDF"></iframe>
-<br>
-<a href="Book.PDF"><button class="blue">📖 PDF बड़ी खोलो</button></a>
-
-<h2>🔊 बोलकर समझाओ</h2>
+<h2>📄 Candlestick Book</h2>
+<div id="pageNo">PDF खुल रही है...</div>
+<canvas id="pdfPage"></canvas>
 <div id="lesson"></div>
-<button id="listenBtn" class="orange">▶ सुनो</button>
-<button id="prevBtn" class="blue">⬅ पिछला</button>
-<button id="nextBtn" class="blue">अगला ➡</button>
+<button id="listenBtn" class="orange">▶ इस page को सुनो</button><br>
+<button id="prevBtn" class="blue">⬅ पिछला page</button>
+<button id="nextBtn" class="blue">अगला page ➡</button>
 <button id="stopBtn">⏹ आवाज़ बंद</button>
 
 <script>
@@ -32,9 +30,13 @@ var rate=0,change=0,base=0,candles=[],timer=null,lastSignal='',busy=false;
 function bolo(t){
  document.getElementById('msg').innerText=t;
  try{
-  var u=new SpeechSynthesisUtterance(t);
-  u.lang='hi-IN';u.rate=0.9;
-  speechSynthesis.cancel();speechSynthesis.speak(u);
+  speechSynthesis.cancel();
+  setTimeout(function(){
+   var u=new SpeechSynthesisUtterance(t);
+   u.lang='en-IN';u.rate=0.9;u.volume=1;
+   speechSynthesis.resume();
+   speechSynthesis.speak(u);
+  },150);
  }catch(e){}
 }
 function getSignal(){
@@ -78,64 +80,10 @@ function draw(){
   var h=Math.max(3,Math.abs(Y(k.o)-Y(k.c)));
   x.fillRect(cx-w*0.32,top,w*0.64,h);
  }
- x.fillStyle='#fff';x.font='18px sans-serif';
- x.fillText(Math.round(mx).toLocaleString('en-IN'),10,22);
- x.fillText(Math.round(mn).toLocaleString('en-IN'),10,272);
 }
 function lao(){
  if(busy)return;
  busy=true;
  var y='https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=5m&range=1d';
  var urls=[
-  'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(y),
-  'https://corsproxy.io/?url='+encodeURIComponent(y),
-  'https://api.allorigins.win/raw?url='+encodeURIComponent(y)
- ];
- function tryUrl(n){
-  if(n>=urls.length){busy=false;return;}
-  fetch(urls[n]).then(function(r){return r.json();}).then(function(j){
-   busy=false;
-   var res=j.chart.result[0],m=res.meta,q=res.indicators.quote[0];
-   rate=Math.round(m.regularMarketPrice);
-   change=rate-Math.round(m.chartPreviousClose);
-   candles=[];
-   for(var i=0;i<q.close.length;i++){
-    if(q.open[i]&&q.high[i]&&q.low[i]&&q.close[i]){
-     candles.push({o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i]});
-    }
-   }
-   if(candles.length)candles[candles.length-1].c=rate;
-   var el=document.getElementById('price');
-   el.innerText=rate.toLocaleString('en-IN');
-   el.style.color=change>=0?'#4caf50':'#f44336';
-   var s=getSignal(),sig=document.getElementById('signal');
-   sig.innerText=s==='BUY'?'🟢 BUY SIGNAL':s==='SELL'?'🔴 SELL SIGNAL':'🟡 RUKO, SIGNAL NAHI';
-   sig.style.color=s==='BUY'?'#00e676':s==='SELL'?'#ff5252':'#ffeb3b';
-   document.getElementById('ai').innerText=aiText();
-   draw();
-   if(s!==lastSignal&&(s==='BUY'||s==='SELL')){
-    bolo('Dhyan do. '+s+' signal aaya hai. Nifty ka rate '+rate+' hai');
-    lastSignal=s;base=rate;
-   }else if(!base){
-    base=rate;boloRate();
-   }else if(rate-base>=10){
-    bolo('Nifty chadh gaya, rate '+rate+' hai. '+aiText());base=rate;
-   }else if(base-rate>=10){
-    bolo('Nifty utar gaya, rate '+rate+' hai. '+aiText());base=rate;
-   }
-  }).catch(function(){tryUrl(n+1);});
- }
- tryUrl(0);
-}
-document.getElementById('startBtn').onclick=function(){
- document.getElementById('msg').innerText='Shuru ho gaya, har second rate check hoga';
- bolo('Nifty AI Live shuru ho gaya');
- lao();
- if(!timer)timer=setInterval(lao,1000);
-};
-document.getElementById('rateBtn').onclick=boloRate;
-
-var lessons=[
-'Lesson 1. Candlestick kya hai. Ek candle batati hai ki rate kahan khula, kitna upar gaya, kitna neeche gaya, aur kahan band hua. Green candle matlab kharidne wale tez. Red candle matlab bechne wale tez.',
-'Lesson 2. Doji candle. Jab khulna aur band hona lagbhag ek hi rate par ho, use Doji kehte hain. Matlab kharidne wale aur bechne wale barabar hain. Turant trade mat lo, agli candle ka intezaar karo.',
-'Lesson 3. Hammer candle. Neeche lambi poonchh aur upar chhoti body. Girawat ke baad bane to matlab neeche se kharidari aayi hai. Ag
+  'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(y
