@@ -2,20 +2,11 @@
 <html lang="hi"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.json">
-<title>Nifty AI Live</title>
+<title>Candlestick Book</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<style>body{font-family:sans-serif;text-align:center;background:#111;color:#fff;padding:15px}h1{color:#4caf50}h2{color:#ffeb3b}#price{font-size:52px;font-weight:bold}#signal{font-size:32px;font-weight:bold;margin:8px;color:#ffeb3b}#ai{font-size:23px;color:#ffeb3b}#msg{font-size:19px;margin:10px}button{font-size:21px;padding:14px 20px;background:#4caf50;color:#fff;border:0;border-radius:10px;margin:5px}canvas{background:#1c1c1c;border-radius:12px;width:100%;max-width:520px}img{width:100%;max-width:420px;border-radius:18px}#lesson{font-size:20px;line-height:1.6;background:#222;padding:15px;border-radius:12px;text-align:left}#pageNo{font-size:22px;font-weight:bold}#pdfWrap{position:relative;width:100%;max-width:560px;margin:auto;background:#fff;border-radius:12px;overflow:hidden;min-height:420px}#pdfPage{background:#fff;width:100%;display:block}#pdfBtns{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:10px;background:rgba(0,0,0,0.55)}#pdfBtns button{margin:0;padding:13px 14px;font-size:19px}#listenBtn{background:#ff9800;font-size:22px;font-weight:bold}#prevBtn,#nextBtn{background:#2196f3}#stopBtn{position:absolute;top:10px;right:10px;background:#f44336;padding:10px 14px;font-size:18px;margin:0}</style>
+<style>body{font-family:sans-serif;text-align:center;background:#111;color:#fff;padding:10px;margin:0}h2{color:#ffeb3b}#msg{font-size:18px;margin:8px}button{font-size:21px;padding:14px 20px;background:#4caf50;color:#fff;border:0;border-radius:10px}#lesson{font-size:20px;line-height:1.6;background:#222;padding:15px;border-radius:12px;text-align:left;margin-top:10px}#pageNo{font-size:22px;font-weight:bold;margin:8px}#pdfWrap{position:relative;width:100%;max-width:560px;margin:auto;background:#fff;border-radius:12px;overflow:hidden;min-height:420px}#pdfPage{background:#fff;width:100%;display:block}#pdfBtns{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:10px;background:rgba(0,0,0,0.55)}#pdfBtns button{padding:13px 14px;font-size:19px}#listenBtn{background:#ff9800;font-size:22px;font-weight:bold}#prevBtn,#nextBtn{background:#2196f3}#stopBtn{position:absolute;top:10px;right:10px;background:#f44336;padding:10px 14px;font-size:18px}</style>
 </head><body>
-<img src="IMG-20261221-WA0499.jpg">
-<h1>📈 Nifty 50 AI Live</h1>
-<div id="price">--</div>
-<div id="signal">🟡 RUKO</div>
-<canvas id="chart" width="520" height="280"></canvas>
-<div id="ai">AI: Button दबाइए</div>
-<div id="msg"></div>
-<button id="startBtn">▶ शुरू करो</button>
-<button id="rateBtn">🔊 अभी rate बताओ</button>
 <h2>📄 Candlestick Book</h2>
 <div id="pageNo">PDF खुल रही है...</div>
 <div id="pdfWrap">
@@ -27,11 +18,12 @@
 <button id="nextBtn">अगला ➡</button>
 </div>
 </div>
+<div id="msg"></div>
 <div id="lesson">Page का लिखा यहाँ आएगा</div>
 <script>
-var rate=0,change=0,base=0,candles=[],timer=null,lastSignal='',busy=false,pageText='',cache={};
+var pageText='',cache={};
 function bolo(t){
- document.getElementById('msg').innerText=t;
+ document.getElementById('msg').innerText='';
  try{
   speechSynthesis.cancel();
   setTimeout(function(){
@@ -48,67 +40,6 @@ function bolo(t){
  }catch(e){}
 }
 if(window.speechSynthesis)speechSynthesis.getVoices();
-function getSignal(){
- if(candles.length<5)return 'RUKO';
- var a=candles[candles.length-5].c,b=candles[candles.length-1].c;
- if(b-a>=18)return 'BUY';
- if(a-b>=18)return 'SELL';
- return 'RUKO';
-}
-function aiText(){
- var s=getSignal();
- if(s==='BUY')return 'AI: Buy signal hai, tezi hai';
- if(s==='SELL')return 'AI: Sell signal hai, mandi hai';
- return 'AI: Ruko, saaf signal nahi hai';
-}
-function boloRate(){
- if(rate)bolo('Nifty ka rate '+rate+' hai. '+aiText());
- else bolo('Rate abhi nahi aaya hai');
-}
-function draw(){
- var c=document.getElementById('chart'),x=c.getContext('2d');
- x.clearRect(0,0,520,280);
- if(candles.length<2)return;
- var mn=999999,mx=0,i,k;
- for(i=0;i<candles.length;i++){if(candles[i].l<mn)mn=candles[i].l;if(candles[i].h>mx)mx=candles[i].h;}
- var rg=(mx-mn)||1;
- function Y(v){return 255-((v-mn)/rg)*230;}
- var w=500/candles.length;
- for(i=0;i<candles.length;i++){
-  k=candles[i];var cx=10+i*w+w/2,up=k.c>=k.o;
-  x.strokeStyle=up?'#4caf50':'#f44336';x.fillStyle=up?'#4caf50':'#f44336';x.lineWidth=2;
-  x.beginPath();x.moveTo(cx,Y(k.h));x.lineTo(cx,Y(k.l));x.stroke();
-  x.fillRect(cx-w*0.32,Y(Math.max(k.o,k.c)),w*0.64,Math.max(3,Math.abs(Y(k.o)-Y(k.c))));
- }
-}
-function lao(){
- if(busy)return;busy=true;
- var y='https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=5m&range=1d';
- var urls=['https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(y),'https://corsproxy.io/?url='+encodeURIComponent(y),'https://api.allorigins.win/raw?url='+encodeURIComponent(y)];
- function tryUrl(n){
-  if(n>=urls.length){busy=false;return;}
-  fetch(urls[n]).then(function(r){return r.json();}).then(function(j){
-   busy=false;
-   var res=j.chart.result[0],m=res.meta,q=res.indicators.quote[0];
-   rate=Math.round(m.regularMarketPrice);change=rate-Math.round(m.chartPreviousClose);candles=[];
-   for(var i=0;i<q.close.length;i++)if(q.open[i]&&q.high[i]&&q.low[i]&&q.close[i])candles.push({o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i]});
-   if(candles.length)candles[candles.length-1].c=rate;
-   var el=document.getElementById('price');
-   el.innerText=rate.toLocaleString('en-IN');el.style.color=change>=0?'#4caf50':'#f44336';
-   var s=getSignal(),sig=document.getElementById('signal');
-   sig.innerText=s==='BUY'?'🟢 BUY SIGNAL':s==='SELL'?'🔴 SELL SIGNAL':'🟡 RUKO, SIGNAL NAHI';
-   sig.style.color=s==='BUY'?'#00e676':s==='SELL'?'#ff5252':'#ffeb3b';
-   document.getElementById('ai').innerText=aiText();draw();
-   if(s!==lastSignal&&(s==='BUY'||s==='SELL')){bolo('Dhyan do. '+s+' signal aaya hai. Nifty ka rate '+rate+' hai');lastSignal=s;base=rate;}
-   else if(!base){base=rate;boloRate();}
-   else if(rate-base>=10){bolo('Nifty chadh gaya, rate '+rate+' hai. '+aiText());base=rate;}
-   else if(base-rate>=10){bolo('Nifty utar gaya, rate '+rate+' hai. '+aiText());base=rate;}
-  }).catch(function(){tryUrl(n+1);});
- }
- tryUrl(0);
-}
-document.getElementById('startBtn').onclick=function(){bolo('Nifty AI Live shuru ho gaya');lao();if(!timer)timer=setInterval(lao,1000);};
-document.getElementById('rateBtn').onclick=boloRate;
 var pdfDoc=null,page=1,total=55;
 function showPage(speak){
  document.getElementById('pageNo').innerText='Page '+page+' / '+total;
