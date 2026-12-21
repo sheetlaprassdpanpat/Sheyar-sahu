@@ -1,60 +1,127 @@
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111111">
 <link rel="manifest" href="manifest.json">
 <title>Nifty AI Live</title>
-<style>body{font-family:sans-serif;text-align:center;background:#111;color:#fff;padding:15px}h1{color:#4caf50}#price{font-size:52px;font-weight:bold;margin:10px}#signal{font-size:34px;font-weight:bold;margin:8px}#ai{font-size:24px;margin:10px;color:#ffeb3b}#msg{font-size:19px;margin:10px}button{font-size:21px;padding:14px 22px;background:#4caf50;color:#fff;border:0;border-radius:10px;margin:5px}canvas{background:#1c1c1c;border-radius:12px;width:100%;max-width:520px}img{width:100%;max-width:420px;border-radius:18px}</style>
+<style>body{font-family:sans-serif;text-align:center;background:#111;color:#fff;padding:15px}h1{color:#4caf50}#price{font-size:52px;font-weight:bold}#signal{font-size:32px;font-weight:bold;margin:8px;color:#ffeb3b}#ai{font-size:23px;color:#ffeb3b}#msg{font-size:19px;margin:10px}button{font-size:22px;padding:15px 24px;background:#4caf50;color:#fff;border:0;border-radius:10px;margin:5px}canvas{background:#1c1c1c;border-radius:12px;width:100%;max-width:520px}img{width:100%;max-width:420px;border-radius:18px}</style>
 </head><body>
 <img src="IMG-20261221-WA0499.jpg">
 <h1>📈 Nifty 50 AI Live</h1>
 <div id="price">--</div>
-<div id="signal">SIGNAL: Ruko</div>
+<div id="signal">🟡 RUKO</div>
 <canvas id="chart" width="520" height="280"></canvas>
-<div id="ai">AI: Button दबाइए</div><div id="msg"></div>
-<button onclick="start()">▶ शुरू करो</button>
-<button onclick="boloRate()">🔊 अभी rate बताओ</button>
+<div id="ai">AI: Button दबाइए</div>
+<div id="msg"></div>
+<button id="startBtn">▶ शुरू करो</button>
+<button id="rateBtn">🔊 अभी rate बताओ</button>
 <script>
-let rate=0,change=0,base=0,hist=[],series=[],candles=[],timer=null,wake=null,lastSignal='';
-async function screenOn(){try{wake=await navigator.wakeLock.request('screen');}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&timer)screenOn();});
-function bolo(t){let u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';u.rate=0.9;speechSynthesis.cancel();speechSynthesis.speak(u);document.getElementById('msg').innerText=t;}
-function ema(data,n){
- let k=2/(n+1),e=data[0];
- for(let i=1;i<data.length;i++)e=data[i]*k+e*(1-k);
- return e;
+var rate=0,change=0,base=0,candles=[],timer=null,lastSignal='';
+function bolo(t){
+ document.getElementById('msg').innerText=t;
+ try{
+  var u=new SpeechSynthesisUtterance(t);
+  u.lang='hi-IN';u.rate=0.9;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+ }catch(e){}
 }
 function getSignal(){
- if(series.length<21)return 'RUKO';
- let fast=ema(series.slice(-30),9);
- let slow=ema(series.slice(-40),21);
- let last=candles[candles.length-1];
- if(fast>slow+3 && last.c>=last.o)return 'BUY';
- if(fast<slow-3 && last.c<=last.o)return 'SELL';
+ if(candles.length<5)return 'RUKO';
+ var a=candles[candles.length-5].c;
+ var b=candles[candles.length-1].c;
+ if(b-a>=18)return 'BUY';
+ if(a-b>=18)return 'SELL';
  return 'RUKO';
 }
-function aiSignal(){
- let s=getSignal();
+function aiText(){
+ var s=getSignal();
  if(s==='BUY')return 'AI: Buy signal hai, tezi hai';
  if(s==='SELL')return 'AI: Sell signal hai, mandi hai';
  return 'AI: Ruko, saaf signal nahi hai';
 }
-function boloRate(){if(rate)bolo('Nifty ka rate '+rate+' hai. '+(change>=0?change+' point upar hai':'minus '+Math.abs(change)+' point neeche hai')+'. '+aiSignal());}
+function boloRate(){
+ if(rate)bolo('Nifty ka rate '+rate+' hai. '+aiText());
+ else bolo('Rate abhi nahi aaya hai');
+}
 function draw(){
- let c=document.getElementById('chart'),x=c.getContext('2d');
- x.clearRect(0,0,520,280);if(candles.length<2)return;
- let mn=Math.min(...candles.map(k=>k.l)),mx=Math.max(...candles.map(k=>k.h)),rg=(mx-mn)||1;
+ var c=document.getElementById('chart'),x=c.getContext('2d');
+ x.clearRect(0,0,520,280);
+ if(candles.length<2)return;
+ var mn=999999,mx=0,i,k;
+ for(i=0;i<candles.length;i++){
+  if(candles[i].l<mn)mn=candles[i].l;
+  if(candles[i].h>mx)mx=candles[i].h;
+ }
+ var rg=(mx-mn)||1;
  function Y(v){return 255-((v-mn)/rg)*230;}
- x.strokeStyle='#333';x.lineWidth=1;
- for(let i=1;i<4;i++){x.beginPath();x.moveTo(0,i*70);x.lineTo(520,i*70);x.stroke();}
- let w=500/candles.length;
- candles.forEach((k,i)=>{
-  let cx=10+i*w+w/2;
-  let up=k.c>=k.o;
+ var w=500/candles.length;
+ for(i=0;i<candles.length;i++){
+  k=candles[i];
+  var cx=10+i*w+w/2,up=k.c>=k.o;
   x.strokeStyle=up?'#4caf50':'#f44336';
   x.fillStyle=up?'#4caf50':'#f44336';
   x.lineWidth=2;
   x.beginPath();x.moveTo(cx,Y(k.h));x.lineTo(cx,Y(k.l));x.stroke();
-  let top=Y(Math.max(k.o,k.c));
-  let h=Math.max(3,Math.abs(Y(k.o)-Y(k.c)));
-  x.fillRect(cx-w*0.32,top,w*0.64,h
+  var top=Y(Math.max(k.o,k.c));
+  var h=Math.max(3,Math.abs(Y(k.o)-Y(k.c)));
+  x.fillRect(cx-w*0.32,top,w*0.64,h);
+ }
+ x.fillStyle='#fff';x.font='18px sans-serif';
+ x.fillText(Math.round(mx).toLocaleString('en-IN'),10,22);
+ x.fillText(Math.round(mn).toLocaleString('en-IN'),10,272);
+}
+function lao(){
+ document.getElementById('msg').innerText='Rate aa raha hai...';
+ var y='https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=5m&range=1d';
+ var urls=[
+  'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(y),
+  'https://corsproxy.io/?url='+encodeURIComponent(y),
+  'https://api.allorigins.win/raw?url='+encodeURIComponent(y)
+ ];
+ function tryUrl(n){
+  if(n>=urls.length){
+   document.getElementById('msg').innerText='Rate nahi aaya, 15 second me phir try hoga';
+   return;
+  }
+  fetch(urls[n]).then(function(r){return r.json();}).then(function(j){
+   var res=j.chart.result[0],m=res.meta,q=res.indicators.quote[0];
+   rate=Math.round(m.regularMarketPrice);
+   change=rate-Math.round(m.chartPreviousClose);
+   candles=[];
+   for(var i=0;i<q.close.length;i++){
+    if(q.open[i]&&q.high[i]&&q.low[i]&&q.close[i]){
+     candles.push({o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i]});
+    }
+   }
+   if(candles.length)candles[candles.length-1].c=rate;
+   var el=document.getElementById('price');
+   el.innerText=rate.toLocaleString('en-IN');
+   el.style.color=change>=0?'#4caf50':'#f44336';
+   var s=getSignal(),sig=document.getElementById('signal');
+   sig.innerText=s==='BUY'?'🟢 BUY SIGNAL':s==='SELL'?'🔴 SELL SIGNAL':'🟡 RUKO, SIGNAL NAHI';
+   sig.style.color=s==='BUY'?'#00e676':s==='SELL'?'#ff5252':'#ffeb3b';
+   document.getElementById('ai').innerText=aiText();
+   draw();
+   if(s!==lastSignal&&(s==='BUY'||s==='SELL')){
+    bolo('Dhyan do. '+s+' signal aaya hai. Nifty ka rate '+rate+' hai');
+    lastSignal=s;base=rate;
+   }else if(!base){
+    base=rate;boloRate();
+   }else if(rate-base>=10){
+    bolo('Nifty chadh gaya, rate '+rate+' hai. '+aiText());base=rate;
+   }else if(base-rate>=10){
+    bolo('Nifty utar gaya, rate '+rate+' hai. '+aiText());base=rate;
+   }else{
+    document.getElementById('msg').innerText='Rate aa gaya: '+rate;
+   }
+  }).catch(function(){tryUrl(n+1);});
+ }
+ tryUrl(0);
+}
+document.getElementById('startBtn').onclick=function(){
+ document.getElementById('msg').innerText='Shuru ho gaya, rate aa raha hai';
+ bolo('Nifty AI Live shuru ho gaya');
+ lao();
+ if(!timer)timer=setInterval(lao,15000);
+};
+document.getElementById('rateBtn').onclick=boloRate;
+</script></body></html>
