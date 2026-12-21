@@ -4,7 +4,7 @@
 <link rel="manifest" href="manifest.json">
 <title>Nifty AI Live</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<style>body{font-family:sans-serif;text-align:center;background:#111;color:#fff;padding:15px}h1{color:#4caf50}h2{color:#ffeb3b}#price{font-size:52px;font-weight:bold}#signal{font-size:32px;font-weight:bold;margin:8px;color:#ffeb3b}#ai{font-size:23px;color:#ffeb3b}#msg{font-size:19px;margin:10px}button{font-size:21px;padding:14px 20px;background:#4caf50;color:#fff;border:0;border-radius:10px;margin:5px}canvas{background:#1c1c1c;border-radius:12px;width:100%;max-width:520px}img{width:100%;max-width:420px;border-radius:18px}#lesson{font-size:21px;line-height:1.6;background:#222;padding:15px;border-radius:12px;text-align:left}#pageNo{font-size:22px;font-weight:bold}#pdfWrap{position:relative;width:100%;max-width:560px;margin:auto;background:#fff;border-radius:12px;overflow:hidden;min-height:420px}#pdfPage{background:#fff;width:100%;display:block}#pdfBtns{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:10px;background:rgba(0,0,0,0.55)}#pdfBtns button{margin:0;padding:13px 14px;font-size:19px}#listenBtn{background:#ff9800;font-size:22px;font-weight:bold}#prevBtn,#nextBtn{background:#2196f3}#stopBtn{position:absolute;top:10px;right:10px;background:#f44336;padding:10px 14px;font-size:18px;margin:0}</style>
+<style>body{font-family:sans-serif;text-align:center;background:#111;color:#fff;padding:15px}h1{color:#4caf50}h2{color:#ffeb3b}#price{font-size:52px;font-weight:bold}#signal{font-size:32px;font-weight:bold;margin:8px;color:#ffeb3b}#ai{font-size:23px;color:#ffeb3b}#msg{font-size:19px;margin:10px}button{font-size:21px;padding:14px 20px;background:#4caf50;color:#fff;border:0;border-radius:10px;margin:5px}canvas{background:#1c1c1c;border-radius:12px;width:100%;max-width:520px}img{width:100%;max-width:420px;border-radius:18px}#lesson{font-size:20px;line-height:1.6;background:#222;padding:15px;border-radius:12px;text-align:left}#pageNo{font-size:22px;font-weight:bold}#pdfWrap{position:relative;width:100%;max-width:560px;margin:auto;background:#fff;border-radius:12px;overflow:hidden;min-height:420px}#pdfPage{background:#fff;width:100%;display:block}#pdfBtns{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:10px;background:rgba(0,0,0,0.55)}#pdfBtns button{margin:0;padding:13px 14px;font-size:19px}#listenBtn{background:#ff9800;font-size:22px;font-weight:bold}#prevBtn,#nextBtn{background:#2196f3}#stopBtn{position:absolute;top:10px;right:10px;background:#f44336;padding:10px 14px;font-size:18px;margin:0}</style>
 </head><body>
 <img src="IMG-20261221-WA0499.jpg">
 <h1>📈 Nifty 50 AI Live</h1>
@@ -15,7 +15,6 @@
 <div id="msg"></div>
 <button id="startBtn">▶ शुरू करो</button>
 <button id="rateBtn">🔊 अभी rate बताओ</button>
-
 <h2>📄 Candlestick Book</h2>
 <div id="pageNo">PDF खुल रही है...</div>
 <div id="pdfWrap">
@@ -27,21 +26,28 @@
 <button id="nextBtn">अगला ➡</button>
 </div>
 </div>
-<div id="lesson"></div>
-
+<div id="lesson">Page का लिखा यहाँ आएगा</div>
 <script>
-var rate=0,change=0,base=0,candles=[],timer=null,lastSignal='',busy=false;
+var rate=0,change=0,base=0,candles=[],timer=null,lastSignal='',busy=false,pageText='';
 function bolo(t){
  document.getElementById('msg').innerText=t;
  try{
   speechSynthesis.cancel();
   setTimeout(function(){
-   var u=new SpeechSynthesisUtterance(t);
-   u.lang='en-IN';u.rate=0.9;u.volume=1;
-   speechSynthesis.resume();speechSynthesis.speak(u);
+   var parts=t.match(/.{1,180}(\s|$)/g)||[t];
+   var vs=speechSynthesis.getVoices(),v=null,i;
+   for(i=0;i<vs.length;i++)if(vs[i].lang&&vs[i].lang.indexOf('hi')===0)v=vs[i];
+   for(i=0;i<parts.length;i++){
+    var u=new SpeechSynthesisUtterance(parts[i]);
+    if(v){u.voice=v;u.lang=v.lang;}else u.lang='hi-IN';
+    u.rate=0.9;u.volume=1;
+    speechSynthesis.speak(u);
+   }
+   speechSynthesis.resume();
   },150);
  }catch(e){}
 }
+if(window.speechSynthesis)speechSynthesis.getVoices();
 function getSignal(){
  if(candles.length<5)return 'RUKO';
  var a=candles[candles.length-5].c,b=candles[candles.length-1].c;
@@ -64,18 +70,13 @@ function draw(){
  x.clearRect(0,0,520,280);
  if(candles.length<2)return;
  var mn=999999,mx=0,i,k;
- for(i=0;i<candles.length;i++){
-  if(candles[i].l<mn)mn=candles[i].l;
-  if(candles[i].h>mx)mx=candles[i].h;
- }
+ for(i=0;i<candles.length;i++){if(candles[i].l<mn)mn=candles[i].l;if(candles[i].h>mx)mx=candles[i].h;}
  var rg=(mx-mn)||1;
  function Y(v){return 255-((v-mn)/rg)*230;}
  var w=500/candles.length;
  for(i=0;i<candles.length;i++){
-  k=candles[i];
-  var cx=10+i*w+w/2,up=k.c>=k.o;
-  x.strokeStyle=up?'#4caf50':'#f44336';
-  x.fillStyle=up?'#4caf50':'#f44336';x.lineWidth=2;
+  k=candles[i];var cx=10+i*w+w/2,up=k.c>=k.o;
+  x.strokeStyle=up?'#4caf50':'#f44336';x.fillStyle=up?'#4caf50':'#f44336';x.lineWidth=2;
   x.beginPath();x.moveTo(cx,Y(k.h));x.lineTo(cx,Y(k.l));x.stroke();
   x.fillRect(cx-w*0.32,Y(Math.max(k.o,k.c)),w*0.64,Math.max(3,Math.abs(Y(k.o)-Y(k.c))));
  }
@@ -89,13 +90,11 @@ function lao(){
   fetch(urls[n]).then(function(r){return r.json();}).then(function(j){
    busy=false;
    var res=j.chart.result[0],m=res.meta,q=res.indicators.quote[0];
-   rate=Math.round(m.regularMarketPrice);
-   change=rate-Math.round(m.chartPreviousClose);candles=[];
+   rate=Math.round(m.regularMarketPrice);change=rate-Math.round(m.chartPreviousClose);candles=[];
    for(var i=0;i<q.close.length;i++)if(q.open[i]&&q.high[i]&&q.low[i]&&q.close[i])candles.push({o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i]});
    if(candles.length)candles[candles.length-1].c=rate;
    var el=document.getElementById('price');
-   el.innerText=rate.toLocaleString('en-IN');
-   el.style.color=change>=0?'#4caf50':'#f44336';
+   el.innerText=rate.toLocaleString('en-IN');el.style.color=change>=0?'#4caf50':'#f44336';
    var s=getSignal(),sig=document.getElementById('signal');
    sig.innerText=s==='BUY'?'🟢 BUY SIGNAL':s==='SELL'?'🔴 SELL SIGNAL':'🟡 RUKO, SIGNAL NAHI';
    sig.style.color=s==='BUY'?'#00e676':s==='SELL'?'#ff5252':'#ffeb3b';
@@ -110,23 +109,28 @@ function lao(){
 }
 document.getElementById('startBtn').onclick=function(){bolo('Nifty AI Live shuru ho gaya');lao();if(!timer)timer=setInterval(lao,1000);};
 document.getElementById('rateBtn').onclick=boloRate;
-var lessons=['Candlestick kya hai. Ek candle batati hai ki rate kahan khula, kitna upar gaya, kitna neeche gaya, aur kahan band hua. Green candle matlab kharidne wale tez. Red candle matlab bechne wale tez.','Doji candle. Jab khulna aur band hona lagbhag ek hi rate par ho, use Doji kehte hain. Matlab dono taraf barabar takat hai. Agli candle ka intezaar karo.','Hammer candle. Neeche lambi poonchh aur upar chhoti body. Girawat ke baad bane to neeche se kharidari aayi hai.','Shooting Star. Upar lambi poonchh aur neeche chhoti body. Tezi ke baad bane to upar se bechwali aayi hai.','Bullish Engulfing. Red candle ke baad usse badi green candle use dhak le. Ye tezi ka majboot signal hai.','Bearish Engulfing. Green candle ke baad usse badi red candle use dhak le. Ye mandi ka signal hai.','Morning Star. Badi red, phir chhoti candle, phir badi green. Girawat ruk kar tezi shuru hone ka signal hai.','Evening Star. Badi green, phir chhoti candle, phir badi red. Tezi ruk kar mandi shuru hone ka signal hai.','Support aur Resistance. Support par rate ruk kar upar jata hai. Resistance par rate ruk kar neeche aata hai.','Double Top aur Double Bottom. Do baar upar jaakar gire to Double Top. Do baar neeche jaakar upar aaye to Double Bottom.','Head and Shoulders. Beech mein sabse uncha sir, dono taraf kandhe. Tezi khatm hone ka pattern hai.','Triangle aur Flag. Jis taraf pattern tode, usi taraf bada move aata hai.','Sabse zaroori baat. Sirf ek candle dekh kar paisa mat lagao. Trend dekho aur stop loss zaroor lagao.'];
 var pdfDoc=null,page=1,total=55;
-function lessonForPage(){var i=Math.floor((page-1)/total*lessons.length);if(i>=lessons.length)i=lessons.length-1;return lessons[i];}
-function showPage(){
+function showPage(speak){
  document.getElementById('pageNo').innerText='Page '+page+' / '+total;
- document.getElementById('lesson').innerText=lessonForPage();
  if(!pdfDoc)return;
  pdfDoc.getPage(page).then(function(p){
   var v=p.getViewport({scale:1.2}),c=document.getElementById('pdfPage');
   c.width=v.width;c.height=v.height;
   p.render({canvasContext:c.getContext('2d'),viewport:v});
+  return p.getTextContent();
+ }).then(function(tc){
+  var t='',i;
+  for(i=0;i<tc.items.length;i++)t+=tc.items[i].str+' ';
+  pageText=t.replace(/\s+/g,' ').trim();
+  if(!pageText)pageText='Is page par sirf photo hai, likha hua nahi hai';
+  document.getElementById('lesson').innerText=pageText;
+  if(speak)bolo('Page '+page+'. '+pageText);
  });
 }
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-pdfjsLib.getDocument('Book.PDF').promise.then(function(pdf){pdfDoc=pdf;total=pdf.numPages;showPage();}).catch(function(){document.getElementById('pageNo').innerText='PDF nahi khuli, page refresh karo';});
-document.getElementById('listenBtn').onclick=function(){bolo('Page '+page+'. '+lessonForPage());};
-document.getElementById('nextBtn').onclick=function(){if(page<total)page++;showPage();bolo('Page '+page+'. '+lessonForPage());};
-document.getElementById('prevBtn').onclick=function(){if(page>1)page--;showPage();bolo('Page '+page+'. '+lessonForPage());};
+pdfjsLib.getDocument('Book.PDF').promise.then(function(pdf){pdfDoc=pdf;total=pdf.numPages;showPage(false);}).catch(function(){document.getElementById('pageNo').innerText='PDF nahi khuli, page refresh karo';});
+document.getElementById('listenBtn').onclick=function(){bolo('Page '+page+'. '+pageText);};
+document.getElementById('nextBtn').onclick=function(){if(page<total)page++;showPage(true);};
+document.getElementById('prevBtn').onclick=function(){if(page>1)page--;showPage(true);};
 document.getElementById('stopBtn').onclick=function(){speechSynthesis.cancel();};
 </script></body></html>
