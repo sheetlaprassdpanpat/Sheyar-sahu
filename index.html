@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.json">
 <title>Nifty AI Live</title>
-<style>body{font-family:sans-serif;text-align:center;background:#111;color:#fff;padding:15px}h1{color:#4caf50}#price{font-size:52px;font-weight:bold}#signal{font-size:32px;font-weight:bold;margin:8px;color:#ffeb3b}#ai{font-size:23px;color:#ffeb3b}#msg{font-size:19px;margin:10px}button{font-size:22px;padding:15px 24px;background:#4caf50;color:#fff;border:0;border-radius:10px;margin:5px}canvas{background:#1c1c1c;border-radius:12px;width:100%;max-width:520px}img{width:100%;max-width:420px;border-radius:18px}</style>
+<style>body{font-family:sans-serif;text-align:center;background:#111;color:#fff;padding:15px}h1{color:#4caf50}h2{color:#ffeb3b}#price{font-size:52px;font-weight:bold}#signal{font-size:32px;font-weight:bold;margin:8px;color:#ffeb3b}#ai{font-size:23px;color:#ffeb3b}#msg{font-size:19px;margin:10px}button{font-size:21px;padding:14px 20px;background:#4caf50;color:#fff;border:0;border-radius:10px;margin:5px}.blue{background:#2196f3}.orange{background:#ff9800}canvas{background:#1c1c1c;border-radius:12px;width:100%;max-width:520px}img{width:100%;max-width:420px;border-radius:18px}iframe{width:100%;height:520px;border:0;border-radius:12px;background:#fff}#lesson{font-size:21px;line-height:1.6;background:#222;padding:15px;border-radius:12px;text-align:left}</style>
 </head><body>
 <img src="IMG-20261221-WA0499.jpg">
 <h1>📈 Nifty 50 AI Live</h1>
@@ -14,8 +14,21 @@
 <div id="msg"></div>
 <button id="startBtn">▶ शुरू करो</button>
 <button id="rateBtn">🔊 अभी rate बताओ</button>
+
+<h2>📄 Candlestick Book PDF</h2>
+<iframe src="Book.PDF"></iframe>
+<br>
+<a href="Book.PDF"><button class="blue">📖 PDF बड़ी खोलो</button></a>
+
+<h2>🔊 बोलकर समझाओ</h2>
+<div id="lesson"></div>
+<button id="listenBtn" class="orange">▶ सुनो</button>
+<button id="prevBtn" class="blue">⬅ पिछला</button>
+<button id="nextBtn" class="blue">अगला ➡</button>
+<button id="stopBtn">⏹ आवाज़ बंद</button>
+
 <script>
-var rate=0,change=0,base=0,candles=[],timer=null,lastSignal='';
+var rate=0,change=0,base=0,candles=[],timer=null,lastSignal='',busy=false;
 function bolo(t){
  document.getElementById('msg').innerText=t;
  try{
@@ -70,7 +83,8 @@ function draw(){
  x.fillText(Math.round(mn).toLocaleString('en-IN'),10,272);
 }
 function lao(){
- document.getElementById('msg').innerText='Rate aa raha hai...';
+ if(busy)return;
+ busy=true;
  var y='https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=5m&range=1d';
  var urls=[
   'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(y),
@@ -78,11 +92,9 @@ function lao(){
   'https://api.allorigins.win/raw?url='+encodeURIComponent(y)
  ];
  function tryUrl(n){
-  if(n>=urls.length){
-   document.getElementById('msg').innerText='Rate nahi aaya, 15 second me phir try hoga';
-   return;
-  }
+  if(n>=urls.length){busy=false;return;}
   fetch(urls[n]).then(function(r){return r.json();}).then(function(j){
+   busy=false;
    var res=j.chart.result[0],m=res.meta,q=res.indicators.quote[0];
    rate=Math.round(m.regularMarketPrice);
    change=rate-Math.round(m.chartPreviousClose);
@@ -110,18 +122,20 @@ function lao(){
     bolo('Nifty chadh gaya, rate '+rate+' hai. '+aiText());base=rate;
    }else if(base-rate>=10){
     bolo('Nifty utar gaya, rate '+rate+' hai. '+aiText());base=rate;
-   }else{
-    document.getElementById('msg').innerText='Rate aa gaya: '+rate;
    }
   }).catch(function(){tryUrl(n+1);});
  }
  tryUrl(0);
 }
 document.getElementById('startBtn').onclick=function(){
- document.getElementById('msg').innerText='Shuru ho gaya, rate aa raha hai';
+ document.getElementById('msg').innerText='Shuru ho gaya, har second rate check hoga';
  bolo('Nifty AI Live shuru ho gaya');
  lao();
- if(!timer)timer=setInterval(lao,5000);
+ if(!timer)timer=setInterval(lao,1000);
 };
 document.getElementById('rateBtn').onclick=boloRate;
-</script></body></html>
+
+var lessons=[
+'Lesson 1. Candlestick kya hai. Ek candle batati hai ki rate kahan khula, kitna upar gaya, kitna neeche gaya, aur kahan band hua. Green candle matlab kharidne wale tez. Red candle matlab bechne wale tez.',
+'Lesson 2. Doji candle. Jab khulna aur band hona lagbhag ek hi rate par ho, use Doji kehte hain. Matlab kharidne wale aur bechne wale barabar hain. Turant trade mat lo, agli candle ka intezaar karo.',
+'Lesson 3. Hammer candle. Neeche lambi poonchh aur upar chhoti body. Girawat ke baad bane to matlab neeche se kharidari aayi hai. Ag
